@@ -5,7 +5,7 @@ import lxml.etree as ET
 from acdh_tei_pyutils.tei import TeiReader
 from acdh_tei_pyutils.utils import get_xmlid
 from lxml.etree import Element
-from rdflib import RDF, Graph, URIRef
+from rdflib import RDF, Graph, Literal, URIRef
 
 from acdh_cidoc_pyutils import (
     coordinates_to_p168,
@@ -21,10 +21,11 @@ from acdh_cidoc_pyutils import (
     normalize_string,
     p89_falls_within,
     p95i_was_formed_by,
+    pfp_has_info_text,
     tei_relation_to_SRPC3_in_social_relation,
     teidoc_as_f24_publication_expression,
 )
-from acdh_cidoc_pyutils.namespaces import CIDOC, NSMAP
+from acdh_cidoc_pyutils.namespaces import CIDOC, NSMAP, PFP
 from acdh_cidoc_pyutils.utils import remove_trailing_slash
 
 sample = """
@@ -709,3 +710,18 @@ mein schatz ich liebe    dich
         g.serialize("normalized.ttl")
         result = g.serialize(format="ttl")
         self.assertTrue("https://d-nb.info/gnd/101791799X" in result)
+
+    def test_018_pfp_has_info_text(self):
+        subj = URIRef("https://example.org/person/1")
+
+        default_lang_graph = pfp_has_info_text(subj, "Information text")
+        self.assertEqual(
+            set(default_lang_graph),
+            {(subj, PFP["has_info_text"], Literal("Information text", lang="en"))},
+        )
+
+        custom_lang_graph = pfp_has_info_text(subj, "Informationstext", lang="de")
+        self.assertEqual(
+            set(custom_lang_graph),
+            {(subj, PFP["has_info_text"], Literal("Informationstext", lang="de"))},
+        )
