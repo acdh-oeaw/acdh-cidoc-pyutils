@@ -2,7 +2,13 @@ import os
 import uuid
 
 from acdh_tei_pyutils.tei import TeiReader
-from acdh_tei_pyutils.utils import check_for_hash, extract_fulltext, make_entity_label
+from acdh_tei_pyutils.utils import (
+    any_xpath,
+    check_for_hash,
+    extract_fulltext,
+    extract_fulltext_with_spacing,
+    make_entity_label,
+)
 from AcdhArcheAssets.uri_norm_rules import get_normalized_uri
 from lxml.etree import Element
 from rdflib import OWL, RDF, RDFS, XSD, Graph, Literal, URIRef
@@ -14,6 +20,7 @@ from acdh_cidoc_pyutils.namespaces import (
     FRBROO,
     GEO,
     NSMAP,
+    PFP,
     SARI,
     SARI_FRBROO,
 )
@@ -852,4 +859,20 @@ def pfpg_has_gender(subj: URIRef, value: str, gender_mapping=gender_mapping) -> 
     except KeyError:
         gender_type = URIRef("https://pfp-schema.acdh.oeaw.ac.at/types/gender/#unknown")
     g.add((subj, URIRef("https://pfp-schema.acdh.oeaw.ac.at/#has_gender"), gender_type))
+    return g
+
+
+def pfp_has_info_text(subj: URIRef, value: str, lang="en") -> Graph:
+    """Create an RDF graph with a subject's PFP info text.
+
+    Args:
+        subj (URIRef): URI of the subject.
+        value (str): The information text.
+        lang (str, optional): Language tag for the text. Defaults to "en".
+
+    Returns:
+        Graph: A graph containing the subject's ``has_info_text`` triple.
+    """
+    g = Graph()
+    g.add((subj, PFP["has_info_text"], Literal(value, lang=lang)))
     return g
