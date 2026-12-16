@@ -18,6 +18,7 @@ from acdh_cidoc_pyutils import (
     make_e42_identifiers,
     make_occupations,
     make_uri,
+    node_to_info_text,
     normalize_string,
     p89_falls_within,
     p95i_was_formed_by,
@@ -725,3 +726,31 @@ mein schatz ich liebe    dich
             set(custom_lang_graph),
             {(subj, PFP["has_info_text"], Literal("Informationstext", lang="de"))},
         )
+
+    def test_019_node_to_info_text(self):
+        sample = """
+        <TEI xmlns="http://www.tei-c.org/ns/1.0">
+            <person xml:id="person__244261">
+                <persName>
+                    <surname>Friedrich VII. von Baden-Durlach</surname>
+                </persName>
+                <idno type="GND">http://d-nb.info/gnd/101791799X</idno>
+                <note type="foo" xml:lang="de">
+                     <p>geb. Bamberger; Studentin von Paul Tillich. Verheiratet mit Hans-Otto Adler. 1938 Emigration nach Frankreich. Sie hatten einen gemeinsamen Sohn, Peter/Pierre (geb. 1927).</p>
+                  </note>
+                  <note type="foo" xml:lang="en">
+                     <p>Born Bamberger; student of Paul Tillich. Married to Hans-Otto Adler. Emigrated to France in 1938. They had one son, Peter/Pierre (born 1927).</p>
+                  </note>
+            </person>
+        </TEI>
+        """
+        doc = TeiReader(sample)
+        node = doc.any_xpath(".//tei:person")[0]
+        subj = URIRef("https://foo/bar/123")
+        g = node_to_info_text(
+            subj, node, xpath=".//tei:note[@type='foo' and @xml:lang]"
+        )
+        result = g.serialize(format="ttl")
+        self.assertTrue("Emigrated to France" in result)
+        self.assertTrue("Verheiratet mit Hans-Otto Adler" in result)
+        g.serialize("has_info_text.ttl")

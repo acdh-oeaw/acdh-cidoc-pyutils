@@ -876,3 +876,26 @@ def pfp_has_info_text(subj: URIRef, value: str, lang="en") -> Graph:
     g = Graph()
     g.add((subj, PFP["has_info_text"], Literal(value, lang=lang)))
     return g
+
+
+def node_to_info_text(
+    subj: URIRef, node: Element, xpath=".//tei:note[@type='bio' and @xml:lang]"
+) -> Graph:
+    """Create PFP info text triples from the language-tagged text elements of a TEI node.
+
+    Args:
+        subj (URIRef): URI of the subject.
+        node (Element): The TEI element containing the info texts.
+        xpath (str, optional): XPath expression, relative to ``node``, selecting the text elements.
+            Each matched element must have an ``xml:lang`` attribute.
+            Defaults to ".//tei:note[@type='bio' and @xml:lang]".
+
+    Returns:
+        Graph: A graph containing one ``has_info_text`` triple per matched element.
+    """
+    g = Graph()
+    for x in any_xpath(node, xpath):
+        text = extract_fulltext_with_spacing(x)
+        lang = x.attrib["{http://www.w3.org/XML/1998/namespace}lang"]
+        g += pfp_has_info_text(subj, text, lang)
+    return g
