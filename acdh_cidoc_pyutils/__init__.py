@@ -899,3 +899,37 @@ def node_to_info_text(
         lang = x.attrib["{http://www.w3.org/XML/1998/namespace}lang"]
         g += pfp_has_info_text(subj, text, lang)
     return g
+
+
+def pfp_has_image(subj: URIRef, value: str) -> Graph:
+    """Create an RDF graph containing a subject's PFP image triple.
+
+    Args:
+        subj (URIRef): URI of the subject.
+        value (str): URL of the image.
+
+    Returns:
+        Graph: A graph containing the subject's ``has_image`` triple.
+    """
+    g = Graph()
+    g.add((subj, PFP["has_image"], URIRef(value)))
+    return g
+
+
+def node_to_has_image(
+    subj: URIRef, node: Element, xpath=".//tei:figure/tei:graphic/@url"
+) -> Graph:
+    """Create a PFP image triple from the first matching TEI node attribute.
+
+    Args:
+        subj (URIRef): URI of the subject.
+        node (Element): The TEI element containing the image URL.
+        xpath (str, optional): XPath expression, relative to ``node``, selecting
+            image URLs. Defaults to ".//tei:figure/tei:graphic/@url".
+
+    Returns:
+        Graph: A graph containing the ``has_image`` triple for the first match.
+    """
+    for img in any_xpath(node, xpath):
+        return pfp_has_image(subj, img)
+    return Graph()

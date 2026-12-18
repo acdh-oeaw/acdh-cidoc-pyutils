@@ -18,6 +18,7 @@ from acdh_cidoc_pyutils import (
     make_e42_identifiers,
     make_occupations,
     make_uri,
+    node_to_has_image,
     node_to_info_text,
     normalize_string,
     p89_falls_within,
@@ -754,3 +755,35 @@ mein schatz ich liebe    dich
         self.assertTrue("Emigrated to France" in result)
         self.assertTrue("Verheiratet mit Hans-Otto Adler" in result)
         g.serialize("has_info_text.ttl")
+
+    def test_020_node_to_has_image(self):
+        sample = """
+            <TEI xmlns="http://www.tei-c.org/ns/1.0">
+                <person xml:id="person__244261">
+                    <persName>
+                        <surname>Friedrich VII. von Baden-Durlach</surname>
+                    </persName>
+                    <idno type="GND">http://d-nb.info/gnd/101791799X</idno>
+                    <figure>
+                        <graphic url="https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Brahms_MFellinger_1896wRichardJr%26RobtF.jpg/250px-Brahms_MFellinger_1896wRichardJr%26RobtF.jpg"/>
+                    </figure>
+                    <figure>
+                        <graphic url="https://commons.wikimedia.org/wiki/Special:FilePath/Nahida%20ruth%20lazarus%20cropped.jpg?width=250"/>
+                    </figure>
+                </person>
+            </TEI>
+            """
+        doc = TeiReader(sample)
+        node = doc.any_xpath(".//tei:person")[0]
+        subj = URIRef("https://foo/bar/123")
+        g = node_to_has_image(subj, node)
+        result = g.serialize(format="ttl")
+        self.assertEqual(len(g), 1)
+        self.assertTrue("Brahms" in result)
+        self.assertFalse("Nahida" in result)
+
+        no_image_graph = node_to_has_image(
+            subj, node, xpath=".//tei:figure/tei:graphic[@type='missing']/@url"
+        )
+        self.assertEqual(len(no_image_graph), 0)
+        g.serialize("AAAAAAAAAAAA.ttl")
